@@ -13,11 +13,13 @@ use Carbon\Carbon;
 class ProductScraperService
 {
     protected AIProductExtractor $aiExtractor;
+    protected OpenAIService $openai;
     protected int $startTime;
 
-    public function __construct(AIProductExtractor $aiExtractor)
+    public function __construct(AIProductExtractor $aiExtractor, OpenAIService $openai)
     {
         $this->aiExtractor = $aiExtractor;
+        $this->openai = $openai;
     }
 
     /**
@@ -42,24 +44,24 @@ class ProductScraperService
             $config = $store->scraper_config;
             $products = [];
 
-            if ($config && isset($config['type'])) {
-                switch ($config['type']) {
-                    case 'product_list':
-                        $products = $this->scrapeProductList($store, $config);
-                        break;
-                    case 'search_results':
-                        $products = $this->scrapeSearchResults($store, $config);
-                        break;
-                    case 'api':
-                        $products = $this->scrapeAPI($store, $config);
-                        break;
-                    default:
-                        throw new \Exception("Unknown scraper type: {$config['type']}");
-                }
-            } else {
-                // Default: try to scrape using AI
-                $products = $this->scrapeWithAI($store);
-            }
+            // if ($config && isset($config['type'])) {
+            //     switch ($config['type']) {
+            //         case 'product_list':
+            //             $products = $this->scrapeProductList($store, $config);
+            //             break;
+            //         case 'search_results':
+            //             $products = $this->scrapeSearchResults($store, $config);
+            //             break;
+            //         case 'api':
+            //             $products = $this->scrapeAPI($store, $config);
+            //             break;
+            //         default:
+            //             throw new \Exception("Unknown scraper type: {$config['type']}");
+            //     }
+            // } else {
+            // Default: try to scrape using AI
+            $products = $this->scrapeWithAI($store);
+            // }
 
             // Save products to database
             $stats = $this->saveProducts($store, $products);
@@ -83,7 +85,6 @@ class ProductScraperService
             ]);
 
             return $log;
-
         } catch (\Exception $e) {
             $duration = time() - $this->startTime;
             $log->markAsFailed($e->getMessage(), $duration);
@@ -140,7 +141,6 @@ class ProductScraperService
 
                 // Rate limiting
                 sleep(1);
-
             } catch (\Exception $e) {
                 Log::warning("Failed to scrape product: {$link}", [
                     'error' => $e->getMessage()
@@ -159,7 +159,7 @@ class ProductScraperService
     {
         $products = [];
         $searchUrl = $config['search_url'] ?? $store->url;
-        $keywords = $config['keywords'] ?? ['waterproof', 'nepermirkamas'];
+        $keywords = $config['keywords'] ?? ['waterproof', 'neperslampamas'];
 
         foreach ($keywords as $keyword) {
             try {
@@ -217,9 +217,13 @@ class ProductScraperService
 
     /**
      * Scrape using pure AI (when no config available)
+     * This method intelligently discovers and scrapes products using OpenAI
      */
     protected function scrapeWithAI(Store $store): array
     {
+        Log::info("Using AI-based scraping for {$store->name}");
+
+        // Fetch the homepage
         $response = Http::timeout(30)
             ->withHeaders($this->getHeaders())
             ->get($store->url);
@@ -228,7 +232,133 @@ class ProductScraperService
             throw new \Exception("Failed to fetch store URL");
         }
 
-        return $this->extractProductsFromHtml($response->body(), $store->url, $store);
+        $html = $response->body();
+
+        // First, try to discover product listing URLs using AI
+        $productUrls = $this->discoverProductUrls($html, $store);
+
+        if (empty($productUrls)) {
+            Log::info("No product URLs discovered, trying direct extraction from homepage");
+            // Fallback: try to extract products directly from homepage
+            return $this->extractProductsFromHtml($html, $store->url, $store);
+        }
+
+        // Scrape products from discovered URLs
+        $allProducts = [];
+        $maxUrls = min(count($productUrls), 3); // Limit to 3 URLs to avoid excessive scraping
+
+        for ($i = 0; $i < $maxUrls; $i++) {
+            try {
+                $url = $productUrls[$i];
+                Log::info("Scraping discovered URL: {$url}");
+
+                $productResponse = Http::timeout(30)
+                    ->withHeaders($this->getHeaders())
+                    ->get($url);
+
+                if ($productResponse->successful()) {
+                    $products = $this->extractProductsFromHtml(
+                        $productResponse->body(),
+                        $url,
+                        $store
+                    );
+                    $allProducts = array_merge($allProducts, $products);
+                }
+
+                sleep(2); // Rate limiting
+            } catch (\Exception $e) {
+                Log::warning("Failed to scrape discovered URL", [
+                    'url' => $url ?? 'unknown',
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+
+        return $allProducts;
+    }
+
+    /**
+     * Use AI to discover product listing URLs from homepage
+     */
+    protected function discoverProductUrls(string $html, Store $store): array
+    {
+        try {
+            // Clean and truncate HTML
+            $cleanHtml = $this->cleanHtmlForAI($html);
+
+            $prompt = <<<PROMPT
+Analyze this e-commerce website homepage and identify URLs where waterproof products might be listed.
+
+Store: {$store->name}
+Base URL: {$store->url}
+
+HTML Content:
+{$cleanHtml}
+
+Look for:
+- Category pages for clothing, footwear
+- Search result pages
+- Product listing pages
+- Waterproof/weather protection sections
+
+Return JSON with this structure:
+{
+  "product_urls": [
+    "https://example.com/outdoor-gear",
+    "https://example.com/waterproof-jackets"
+  ],
+}
+
+Rules:
+- Return only full, valid URLs that likely contain product listings
+- Prioritize URLs related to waterproof products
+- Maximum 5 URLs
+- If you cannot find any suitable URLs, return empty array
+PROMPT;
+
+            $systemPrompt = 'You are an expert at analyzing e-commerce websites and identifying product listing pages. Return valid JSON only.';
+
+            $messages = [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $prompt],
+            ];
+
+            $response = $this->openai->chatJson($messages);
+
+            if ($response && isset($response['product_urls'])) {
+                Log::info("AI discovered URLs", [
+                    'count' => count($response['product_urls']),
+                    'reasoning' => $response['reasoning'] ?? 'N/A'
+                ]);
+                return $response['product_urls'];
+            }
+
+            return [];
+        } catch (\Exception $e) {
+            Log::error("Failed to discover product URLs with AI", [
+                'error' => $e->getMessage()
+            ]);
+            return [];
+        }
+    }
+
+    /**
+     * Clean HTML for AI processing to reduce token usage
+     */
+    protected function cleanHtmlForAI(string $html): string
+    {
+        // Remove scripts and styles
+        $html = preg_replace('/<script\b[^>]*>(.*?)<\/script>/is', '', $html);
+        $html = preg_replace('/<style\b[^>]*>(.*?)<\/style>/is', '', $html);
+
+        // Remove comments
+        $html = preg_replace('/<!--(.|\s)*?-->/', '', $html);
+
+        // Remove excessive whitespace
+        $html = preg_replace('/\s+/', ' ', $html);
+
+        // Truncate to reasonable size (about 15000 characters)
+        return substr(trim($html), 0, 15000);
     }
 
     /**
@@ -244,31 +374,7 @@ class ProductScraperService
             return null;
         }
 
-        $html = $response->body();
-
-        // Use AI to extract product data
-        $productData = $this->aiExtractor->extractProductFromHtml($html, $url, $store->name);
-
-        if (!$productData) {
-            return null;
-        }
-
-        // Analyze if product is waterproof
-        $analysis = $this->aiExtractor->analyzeWaterproofing(
-            $productData['name'],
-            $productData['description'] ?? ''
-        );
-
-        return array_merge($productData, [
-            'url' => $url,
-            'is_waterproof' => $analysis['is_waterproof'],
-            'waterproof_rating' => $analysis['waterproof_rating'],
-            'product_type' => $analysis['product_type'],
-            'raw_data' => [
-                'analysis' => $analysis,
-                'scraped_at' => now()->toDateTimeString(),
-            ],
-        ]);
+        return $this->extractAndAnalyzeProduct($response->body(), $url, $store);
     }
 
     /**
@@ -299,16 +405,16 @@ class ProductScraperService
         if (count($productNodes) === 0) {
             Log::info("No product nodes found, trying full page extraction");
             // Try full page extraction
-            $product = $this->aiExtractor->extractProductFromHtml($html, $url, $store->name);
+            $product = $this->extractAndAnalyzeProduct($html, $url, $store);
             return $product ? [$product] : [];
         }
 
-        // Extract each product
+        // Extract each product with waterproof analysis
         $products = [];
         $productNodes->each(function (Crawler $node) use (&$products, $url, $store) {
             try {
                 $productHtml = $node->html();
-                $product = $this->aiExtractor->extractProductFromHtml($productHtml, $url, $store->name);
+                $product = $this->extractAndAnalyzeProduct($productHtml, $url, $store);
 
                 if ($product) {
                     $products[] = $product;
@@ -319,6 +425,36 @@ class ProductScraperService
         });
 
         return $products;
+    }
+
+    /**
+     * Extract product data and analyze waterproofing
+     */
+    protected function extractAndAnalyzeProduct(string $html, string $url, Store $store): ?array
+    {
+        // Extract product data using AI
+        $productData = $this->aiExtractor->extractProductFromHtml($html, $url, $store->name);
+
+        if (!$productData) {
+            return null;
+        }
+
+        // Analyze if product is waterproof
+        $analysis = $this->aiExtractor->analyzeWaterproofing(
+            $productData['name'] ?? '',
+            $productData['description'] ?? ''
+        );
+
+        return array_merge($productData, [
+            'url' => $url,
+            'is_waterproof' => $analysis['is_waterproof'],
+            'waterproof_rating' => $analysis['waterproof_rating'],
+            'product_type' => $analysis['product_type'],
+            'raw_data' => [
+                'analysis' => $analysis,
+                'scraped_at' => now()->toDateTimeString(),
+            ],
+        ]);
     }
 
     /**
@@ -349,7 +485,6 @@ class ProductScraperService
                 } else {
                     $updated++;
                 }
-
             } catch (\Exception $e) {
                 Log::error("Failed to save product", [
                     'error' => $e->getMessage(),

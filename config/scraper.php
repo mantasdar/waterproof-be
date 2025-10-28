@@ -13,6 +13,8 @@ return [
     */
 
     'ai_model' => env('SCRAPER_AI_MODEL', 'gpt-4o-mini'),
+    'ai_temperature' => env('SCRAPER_AI_TEMPERATURE', 0.1),
+    'ai_max_tokens' => env('SCRAPER_AI_MAX_TOKENS', 2000),
 
     /*
     |--------------------------------------------------------------------------

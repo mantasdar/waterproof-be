@@ -2,16 +2,15 @@
 
 namespace App\Services;
 
-use OpenAI\Laravel\Facades\OpenAI;
 use Illuminate\Support\Facades\Log;
 
 class AIProductExtractor
 {
-    protected string $model;
+    protected OpenAIService $openai;
 
-    public function __construct()
+    public function __construct(OpenAIService $openai)
     {
-        $this->model = config('scraper.ai_model', 'gpt-4o-mini');
+        $this->openai = $openai;
     }
 
     /**
@@ -26,28 +25,12 @@ class AIProductExtractor
     {
         try {
             $prompt = $this->buildExtractionPrompt($html, $url, $storeName);
+            $systemPrompt = 'You are an expert at extracting product information from e-commerce websites. You must return valid JSON only.';
 
-            $response = OpenAI::chat()->create([
-                'model' => $this->model,
-                'messages' => [
-                    [
-                        'role' => 'system',
-                        'content' => 'You are an expert at extracting product information from e-commerce websites. You must return valid JSON only.'
-                    ],
-                    [
-                        'role' => 'user',
-                        'content' => $prompt
-                    ]
-                ],
-                'temperature' => 0.1,
-                'response_format' => ['type' => 'json_object'],
-            ]);
-
-            $content = $response->choices[0]->message->content;
-            $data = json_decode($content, true);
+            $data = $this->openai->extractFromHtml($html, $prompt, $systemPrompt);
 
             if (!$data) {
-                Log::error('AI failed to return valid JSON', ['response' => $content]);
+                Log::error('AI failed to extract product data', ['url' => $url]);
                 return null;
             }
 
@@ -92,18 +75,15 @@ Guidelines:
 - Look for technical specs like "10000mm", "Gore-Tex", "sealed seams", etc.
 PROMPT;
 
-            $response = OpenAI::chat()->create([
-                'model' => $this->model,
-                'messages' => [
-                    ['role' => 'system', 'content' => 'You are an outdoor gear expert who understands waterproof ratings and technical specifications.'],
-                    ['role' => 'user', 'content' => $prompt]
-                ],
-                'temperature' => 0.1,
-                'response_format' => ['type' => 'json_object'],
-            ]);
+            $systemPrompt = 'You are an outdoor gear expert who understands waterproof ratings and technical specifications.';
+            $text = $name . ' ' . $description;
 
-            $content = $response->choices[0]->message->content;
-            $analysis = json_decode($content, true);
+            $analysis = $this->openai->analyzeText($text, $prompt, $systemPrompt);
+
+            if (!$analysis) {
+                Log::warning('AI waterproof analysis failed, using fallback');
+                return $this->fallbackWaterproofCheck($name, $description);
+            }
 
             return [
                 'is_waterproof' => $analysis['is_waterproof'] ?? false,

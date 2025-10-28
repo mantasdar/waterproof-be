@@ -43,7 +43,7 @@ class ScrapeProductsCommand extends Command
 
         foreach ($stores as $store) {
             if ($this->option('sync')) {
-                $this->info("Scraping {$store->name} synchronously...");
+                $this->info(string: "Scraping {$store->name} synchronously...");
                 ScrapeStoreJob::dispatchSync($store);
                 $this->info("✓ Completed {$store->name}");
             } else {
