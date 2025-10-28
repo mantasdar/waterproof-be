@@ -1,0 +1,169 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "category": "Clothing",
+      "name": "Regatta Lyle IV Waterproof & Breathable Jacket Mens",
+      "description": "Waterproof and breathable men's jacket from Regatta, ideal for outdoor activities and protection from rain and wind. Features Isotex 5000 fabric, taped seams, mesh lining, and packs away into its own bag.",
+      "brand": "Regatta",
+      "model": "Lyle IV",
+      "features": [
+        "Waterproof Isotex 5000 fabric",
+        "Breathable (5,000g/m2/24hrs)",
+        "Taped seams",
+        "Mesh lined",
+        "Concealed adjustable hood",
+        "2 zipped lower pockets",
+        "Packaway into belt bag",
+        "Reflective trim",
+        "Durable water repellent finish"
+      ],
+      "material": "100% Polyamide",
+      "weight": "450g",
+      "stores": [
+        {
+          "store_name": "Sports Direct Lithuania",
+          "price": {
+            "current": "26.40 EUR",
+            "original": "84.00 EUR",
+            "discount": "69% off"
+          },
+          "sizes_available": ["L", "3XL"],
+          "link": "https://www.sportsdirect.lt/mens/clothing/jackets-and-coats",
+          "availability": "In stock",
+          "delivery": "Fast delivery throughout Lithuania"
+        },
+        {
+          "store_name": "Trekkinn",
+          "price": {
+            "current": "Variable",
+            "original": "Variable",
+            "discount": null
+          },
+          "sizes_available": [
+            "Small",
+            "Medium",
+            "Large",
+            "X Large",
+            "2X Large"
+          ],
+          "link": "https://www.tradeinn.com/trekkinn/en/regatta-lyle-iv-jacket/138724654/p",
+          "availability": "Available",
+          "delivery": "International delivery available"
+        },
+        {
+          "store_name": "Amazon",
+          "price": {
+            "current": "Variable by region",
+            "original": "Variable",
+            "discount": null
+          },
+          "sizes_available": ["Multiple sizes"],
+          "link": "https://www.amazon.com/Regatta-Lyle-Waterproof-Hooded-Jacket/dp/B079DHLJJJ",
+          "availability": "Check regional availability",
+          "delivery": "Amazon delivery options"
+        },
+        {
+          "store_name": "Regatta Official Store",
+          "price": {
+            "current": "Official retail price",
+            "original": null,
+            "discount": null
+          },
+          "sizes_available": ["Full size range"],
+          "link": "https://www.regatta.com/mens-lyle-iv-waterproof-packaway-jacket-navy/",
+          "availability": "Available",
+          "delivery": "International shipping"
+        }
+      ],
+      "country": "Lithuania (and international)"
+    },
+    {
+      "id": 2,
+      "category": "Footwear",
+      "name": "Karrimor St Moritz 2 Womens Snow Boots",
+      "description": "Waterproof winter snow boots for women from Karrimor. Perfect for cold weather, snow, and wet conditions. Features high cut ankle collar, lace fastening, lightweight insulation, and Dynagrip outsole for traction.",
+      "brand": "Karrimor",
+      "model": "St Moritz 2",
+      "features": [
+        "Waterproof construction",
+        "Weathertite technology",
+        "High cut ankle collar",
+        "Lace up fastening",
+        "Padded ankle collar",
+        "Faux fur lining for warmth",
+        "Lightweight insulation",
+        "EVA insole",
+        "Dynagrip outsole",
+        "Frame Flex Chassis",
+        "Breathable mesh lining",
+        "Pull tab to heel"
+      ],
+      "material": {
+        "upper": "Breathable mesh/Synthetic",
+        "inner": "Textile/Mesh",
+        "sole": "EVA, Rubber"
+      },
+      "shaft_height": "Mid-calf",
+      "stores": [
+        {
+          "store_name": "Sports Direct Lithuania",
+          "price": {
+            "current": "32.40 EUR",
+            "original": "107.99 EUR",
+            "discount": "70% off"
+          },
+          "sizes_available": ["4 (37)", "5 (38)", "6 (39)", "7 (40)", "8 (41)"],
+          "link": "https://www.sportsdirect.lt/skiing/snow-boots",
+          "availability": "In stock",
+          "delivery": "Fast delivery throughout Lithuania"
+        },
+        {
+          "store_name": "Sports Direct UK",
+          "price": {
+            "current": "Check website",
+            "original": "107.99 GBP",
+            "discount": "Variable"
+          },
+          "sizes_available": ["Multiple sizes"],
+          "link": "https://www.sportsdirect.com/karrimor-st-mortiz-2-womens-snow-boots-276010",
+          "availability": "Available",
+          "delivery": "International delivery available"
+        },
+        {
+          "store_name": "House of Fraser (FRASERS)",
+          "price": {
+            "current": "Check website",
+            "original": "Variable",
+            "discount": null
+          },
+          "sizes_available": ["Various sizes"],
+          "link": "https://www.houseoffraser.co.uk/brand/karrimor/st-mortiz-2-womens-snow-boots-276010",
+          "availability": "Available",
+          "delivery": "UK and international delivery"
+        },
+        {
+          "store_name": "Massive Discounts UK",
+          "price": {
+            "current": "Discounted price",
+            "original": "Variable",
+            "discount": "Available"
+          },
+          "sizes_available": ["UK 5 (EU 38)"],
+          "link": "https://massivediscounts.co.uk/products/karrimor-st-moritz-women-snow",
+          "availability": "Available (Open-Box/Used options)",
+          "delivery": "Check website"
+        }
+      ],
+      "country": "Lithuania (and international)"
+    }
+  ],
+  "metadata": {
+    "total_products": 2,
+    "total_stores": 8,
+    "currency": "EUR (primary), GBP, USD",
+    "market": "Lithuania and International",
+    "last_updated": "2025-10-27",
+    "note": "Prices and availability are subject to change. Please visit the specific store links for current information. International stores may ship to Lithuania with additional costs."
+  }
+}

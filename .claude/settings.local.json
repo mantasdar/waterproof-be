@@ -3,7 +3,10 @@
     "allow": [
       "Bash(npm install)",
       "Bash(npm install:*)",
-      "Bash(chmod:*)"
+      "Bash(chmod:*)",
+      "Bash(composer require:*)",
+      "Bash(php artisan:*)",
+      "Bash(curl:*)"
     ],
     "deny": [],
     "ask": []

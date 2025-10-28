@@ -21,5 +21,13 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Seed categories, genders, stores, and products
+        $this->call([
+            CategorySeeder::class,
+            GenderSeeder::class,
+            StoreSeeder::class,
+            NewProductSeeder::class,
+        ]);
     }
 }
